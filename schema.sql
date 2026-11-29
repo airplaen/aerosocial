@@ -243,3 +243,15 @@ CREATE TABLE IF NOT EXISTS story_views (
   PRIMARY KEY (story_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_story_views_story ON story_views (story_id);
+
+-- Update history entries for the public /changelog.html page.
+-- Written only by admins (see src/routes/changelog.js).
+CREATE TABLE IF NOT EXISTS changelog_entries (
+  id         TEXT PRIMARY KEY,
+  date       TEXT NOT NULL,
+  tag        TEXT NOT NULL DEFAULT 'お知らせ',
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
