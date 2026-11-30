@@ -1095,3 +1095,65 @@ body::before { background: none; }
 }
 .dm-bubble { border-radius: 6px 6px 6px 2px; }
 .comment-body { border-radius: 2px 6px 6px 6px; }
+
+/* ================================================================
+   P2P通話 (2026-11-30)
+   プロフィールの通話ボタンと、通話画面 (calls.js) のスタイル。
+   フラット基調を維持し、角丸は枠 6px / 小物 4px、通話ボタンは
+   円形 (操作ボタンとして円が自然なため)。
+   ================================================================ */
+.profile-call-slot { display: flex; gap: 6px; align-items: center; }
+#call-overlay {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+#call-overlay[hidden] { display: none; }
+.call-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 6px; padding: 18px;
+  width: min(520px, 100%);
+  text-align: center;
+}
+.call-media { position: relative; margin-bottom: 14px; }
+#call-remote-video {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+  background: #000; border-radius: 6px; display: block;
+}
+#call-local-video {
+  position: absolute; right: 10px; bottom: 10px;
+  width: 104px; aspect-ratio: 3 / 4; object-fit: cover;
+  background: #000; border: 1px solid var(--border); border-radius: 4px;
+}
+.call-avatar-wrap { padding: 26px 0 8px; }
+#call-peer-avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
+.call-peer-initial {
+  width: 88px; height: 88px; border-radius: 50%;
+  margin: 0 auto; display: flex; align-items: center; justify-content: center;
+  background: var(--panel-2); color: var(--text);
+  font-size: 34px; font-weight: 700;
+}
+.call-peer-name { font-size: 19px; font-weight: 700; }
+.call-peer-sub { color: var(--text-dim); font-size: 13px; margin-top: 2px; }
+.call-status { color: var(--text-dim); font-size: 14px; margin: 10px 0 16px; min-height: 20px; }
+.call-controls { display: flex; gap: 18px; justify-content: center; }
+.call-btn {
+  width: 54px; height: 54px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--panel-2);
+  color: var(--text); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.call-btn .material-symbols-rounded { font-size: 25px; }
+.call-btn.off { color: var(--danger); border-color: var(--danger); }
+.call-btn-answer { background: #2da44e; border-color: #2da44e; color: #fff; }
+.call-btn-reject, .call-btn-end { background: #e5484d; border-color: #e5484d; color: #fff; }
+.call-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 10px 16px; font-size: 13.5px; z-index: 1300;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+  max-width: calc(100vw - 32px); text-align: center;
+}
+.call-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
