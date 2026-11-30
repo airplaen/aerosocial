@@ -5451,6 +5451,11 @@
             <div class="profile-header-handle">@${escapeHtml(user.callsign)}${user.homeBase ? ` · ${escapeHtml(user.homeBase)}` : ""}</div>
           </div>
           <div id="profile-follow-btn-slot" class="profile-header-follow-slot">${renderFollowButton()}</div>
+          ${isOwnProfile ? "" : `
+          <div class="profile-call-slot">
+            <button type="button" class="icon-btn" data-call="audio" title="音声通話"><span class="material-symbols-rounded" aria-hidden="true">call</span></button>
+            <button type="button" class="icon-btn" data-call="video" title="ビデオ通話"><span class="material-symbols-rounded" aria-hidden="true">videocam</span></button>
+          </div>`}
         </div>
         ${user.bio ? `<div class="profile-header-bio">${linkify(escapeHtml(user.bio))}</div>` : ""}
         <div class="profile-header-stats">
@@ -5472,6 +5477,14 @@
           bannerEl.classList.remove("profile-header-banner--image");
         }
       }
+
+      slot.querySelectorAll("[data-call]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!state.token) { toast("通話するにはログインしてください。"); return; }
+          if (window.AeroCalls) window.AeroCalls.start(user, btn.dataset.call);
+          else toast("通話機能を読み込めませんでした。再読み込みしてください。");
+        });
+      });
 
       const followBtn = slot.querySelector("#profile-follow-btn-slot");
       if (followBtn) {
