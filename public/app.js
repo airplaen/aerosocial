@@ -208,7 +208,12 @@
   // Max number of images allowed on a single post (kept in sync with the
   // server-side limit in middleware/upload.js).
   const MAX_COMPOSER_IMAGES = 6;
-  const MAX_COMPOSER_VIDEO_MB = 800;
+  const MAX_COMPOSER_VIDEO_MB = 1024;
+  // Display label for the video cap: whole-GB caps read as "1GB"
+  // rather than "1024MB" in the composer button title / toasts.
+  const MAX_COMPOSER_VIDEO_LABEL = MAX_COMPOSER_VIDEO_MB % 1024 === 0
+    ? `${MAX_COMPOSER_VIDEO_MB / 1024}GB`
+    : `${MAX_COMPOSER_VIDEO_MB}MB`;
   // Videos larger than one chunk are uploaded in pieces (see
   // uploadVideoInChunks): a single request through the site's edge
   // proxy is capped well below the 400MB video limit.
@@ -248,7 +253,7 @@
   // Turns URLs inside already-escaped HTML text into clickable links.
   // Must be called AFTER escapeHtml() so we're never injecting raw user input.
   function linkify(escapedText) {
-    return escapedText.replace(/((?:https?:\/\/|www\.)[^\s<]+)/g, (match) => {
+    const withUrls = escapedText.replace(/((?:https?:\/\/|www\.)[^\s<]+)/g, (match) => {
       // Trim common trailing punctuation that isn't part of the URL.
       const trailing = match.match(/[.,:;!?)\]]+$/);
       const core = trailing ? match.slice(0, -trailing[0].length) : match;
@@ -260,6 +265,45 @@
       // remember to style its own <a> tags.
       return `<a class="auto-link" href="${href}" target="_blank" rel="noopener noreferrer">${core}</a>${rest}`;
     });
+    // Hashtags (ハッシュタグ機能, 2026-12-03): link "#タグ" tokens in the
+    // segments BETWEEN the anchors produced above, so a "#" inside a URL
+    // (e.g. a fragment) is never treated as a tag. A tag is a "#" at the
+    // start of the text or right after whitespace/punctuation, followed
+    // by one or more Unicode letters/numbers/underscores — Japanese tags
+    // included. The leading-boundary requirement also keeps HTML
+    // entities (&#39; etc.) from matching, since their "#" follows "&".
+    // Clicking a tag runs a feed search for it (see openHashtagSearch);
+    // the server matches the same token shape exactly.
+    return withUrls
+      .split(/(<a\b[^>]*>.*?<\/a>)/g)
+      .map((segment) => {
+        if (segment.startsWith("<a")) return segment;
+        return segment.replace(
+          /(^|[\s　、。・（(「『【])#([\p{L}\p{N}_]+)/gu,
+          (_m, pre, tag) => `${pre}<a class="auto-link hashtag-link" href="#" data-hashtag="${tag}">#${tag}</a>`
+        );
+      })
+      .join("");
+  }
+
+  // Opens the feed filtered to one hashtag: closes the post detail if
+  // it is open, mirrors the query into the feed search box (so the user
+  // can see and clear the filter like any other search), and runs the
+  // normal feed search with "#タグ" — the posts search endpoint treats
+  // a leading "#" as an exact hashtag match.
+  function openHashtagSearch(tag) {
+    const clean = String(tag || "").trim();
+    if (!clean) return;
+    if (closeOpenPostDetail) closeOpenPostDetail();
+    const query = `#${clean}`;
+    const input = document.getElementById("feed-search-input");
+    if (input) {
+      input.value = query;
+      const clearBtn = document.getElementById("feed-search-clear");
+      if (clearBtn) clearBtn.classList.remove("hidden");
+    }
+    runFeedSearch(query);
+    window.scrollTo(0, 0);
   }
 
   // Finds the first YouTube link in raw (unescaped) post text and returns
@@ -711,7 +755,7 @@
   function ptrShouldTrack() {
     if (ptrRefreshing) return false;
     if (!document.getElementById("feed-list")) return false;
-    if (document.querySelector(".modal-backdrop")) return false;
+    if (document.querySelector(".modal-backdrop, .lightbox")) return false;
     if ((window.scrollY || document.documentElement.scrollTop) > 0) return false;
     return true;
   }
@@ -2570,7 +2614,7 @@
                 <div>
                   <button class="icon-btn" id="pick-image-btn" title="画像を追加（複数選択・貼り付け・ドラッグ＆ドロップ対応、最大${MAX_COMPOSER_IMAGES}枚）"><span class="material-symbols-rounded" aria-hidden="true">image</span></button>
                   <input type="file" id="composer-file-input" accept="image/*" multiple class="hidden-file-input" />
-                  <button class="icon-btn" id="pick-video-btn" title="動画を追加（MP4 / WebM、最大${MAX_COMPOSER_VIDEO_MB}MB、1本まで。画像との同時添付はできません）"><span class="material-symbols-rounded" aria-hidden="true">videocam</span></button>
+                  <button class="icon-btn" id="pick-video-btn" title="動画を追加（MP4 / WebM、最大${MAX_COMPOSER_VIDEO_LABEL}、1本まで。画像との同時添付はできません）"><span class="material-symbols-rounded" aria-hidden="true">videocam</span></button>
                   <input type="file" id="composer-video-input" accept="video/mp4,video/webm" class="hidden-file-input" />
                   <button class="icon-btn" id="pick-poll-btn" title="投票を追加"><span class="material-symbols-rounded" aria-hidden="true">bar_chart</span></button>
                 </div>
@@ -3657,7 +3701,7 @@
       return;
     }
     if (file.size > MAX_COMPOSER_VIDEO_MB * 1024 * 1024) {
-      toast(`動画は${MAX_COMPOSER_VIDEO_MB}MBまでです。`);
+      toast(`動画は${MAX_COMPOSER_VIDEO_LABEL}までです。`);
       return;
     }
     if (state.composerFiles.length) {
@@ -4545,8 +4589,14 @@
       });
     });
 
-    el.querySelectorAll('[data-action="zoom"]').forEach((img) => {
-      img.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(img.dataset.url || img.src); });
+    const zoomImgs = [...el.querySelectorAll('[data-action="zoom"]')];
+    zoomImgs.forEach((img, i) => {
+      img.addEventListener("click", (e) => {
+        e.stopPropagation();
+        // Hand the viewer every image on this post (in render order)
+        // so multi-image posts can be browsed with prev/next.
+        openLightbox(zoomImgs.map((z) => z.dataset.url || z.src), i);
+      });
     });
 
     // Swap the thumbnail for a real, playing iframe only once clicked —
@@ -5971,21 +6021,90 @@
   }
 
   // ---------------------------------------------------------------- lightbox
-  function openLightbox(url) {
+  // Image viewer (画像ビューワー, 2026-12-03): shows one of a post's
+  // images fitted to the screen, with prev/next buttons, keyboard
+  // (Esc / ← / →) and horizontal swipe navigation when the post has
+  // several images. Accepts either a single URL string or the post's
+  // full URL list plus the index to start from.
+  //
+  // Swipe conflicts: the overlay is a sibling of (never a child of)
+  // the post-detail backdrop, so the detail's swipe-right-to-close
+  // handler — bound to that backdrop element itself — never sees
+  // touches that land here; a horizontal swipe in the viewer only
+  // ever changes the photo.
+  function openLightbox(urls, startIndex = 0) {
+    const list = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
+    if (!list.length) return;
+    let index = Math.min(Math.max(startIndex, 0), list.length - 1);
+    const multi = list.length > 1;
+
     const overlay = document.createElement("div");
     overlay.className = "lightbox";
     overlay.innerHTML = `
-      <button class="close-btn" id="lightbox-close">✕</button>
-      <img src="${url}" alt="拡大画像" />
+      <button class="close-btn" id="lightbox-close" title="閉じる">✕</button>
+      ${multi ? `<button class="lightbox-nav lightbox-prev" id="lightbox-prev" title="前の画像"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>` : ""}
+      <img id="lightbox-img" src="${escapeHtml(list[index])}" alt="拡大画像" />
+      ${multi ? `<button class="lightbox-nav lightbox-next" id="lightbox-next" title="次の画像"><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>` : ""}
+      ${multi ? `<div class="lightbox-counter" id="lightbox-counter">${index + 1} / ${list.length}</div>` : ""}
     `;
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay || e.target.id === "lightbox-close") overlay.remove();
-    });
-    document.addEventListener("keydown", function onKey(e) {
-      if (e.key === "Escape") { overlay.remove(); document.removeEventListener("keydown", onKey); }
-    });
     document.body.appendChild(overlay);
+
+    const img = overlay.querySelector("#lightbox-img");
+    const counter = overlay.querySelector("#lightbox-counter");
+    const show = (next) => {
+      index = (next + list.length) % list.length;
+      img.src = list[index];
+      if (counter) counter.textContent = `${index + 1} / ${list.length}`;
+    };
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+      else if (multi && e.key === "ArrowLeft") show(index - 1);
+      else if (multi && e.key === "ArrowRight") show(index + 1);
+    };
+    document.addEventListener("keydown", onKey);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector("#lightbox-close").addEventListener("click", close);
+    if (multi) {
+      overlay.querySelector("#lightbox-prev").addEventListener("click", () => show(index - 1));
+      overlay.querySelector("#lightbox-next").addEventListener("click", () => show(index + 1));
+
+      // Horizontal swipe switches photos; vertical movement is left
+      // alone so nothing fights the page behind (scroll is locked
+      // while any overlay is open anyway).
+      let touchStart = null;
+      overlay.addEventListener("touchstart", (e) => {
+        touchStart = e.touches.length === 1
+          ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+          : null;
+      }, { passive: true });
+      overlay.addEventListener("touchend", (e) => {
+        if (!touchStart) return;
+        const dx = e.changedTouches[0].clientX - touchStart.x;
+        const dy = e.changedTouches[0].clientY - touchStart.y;
+        touchStart = null;
+        if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
+        show(dx < 0 ? index + 1 : index - 1);
+      }, { passive: true });
+    }
   }
+
+  // Hashtag links (produced by linkify) work from anywhere they can
+  // appear — feed posts, the post detail, comments, profiles — so one
+  // delegated handler covers every surface instead of wiring each
+  // render site.
+  document.addEventListener("click", (e) => {
+    const tagEl = e.target.closest("[data-hashtag]");
+    if (!tagEl) return;
+    e.preventDefault();
+    openHashtagSearch(tagEl.dataset.hashtag);
+  });
 
   // ---------------------------------------------------------------- profile modal
   function openNotificationSettingsModal() {

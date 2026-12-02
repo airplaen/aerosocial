@@ -28,7 +28,12 @@ const router = express.Router();
 // deleted lazily once they are SESSION_TTL_MS old.
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || "./uploads");
 const CHUNK_DIR = path.join(UPLOAD_DIR, ".chunks");
-const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 800) * 1024 * 1024;
+const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 1024) * 1024 * 1024;
+// Human-readable cap for error messages: whole-GB caps read as "1GB"
+// rather than "1024MB".
+const MAX_VIDEO_LABEL = MAX_VIDEO_BYTES % (1024 * 1024 * 1024) === 0
+  ? `${MAX_VIDEO_BYTES / (1024 * 1024 * 1024)}GB`
+  : `${Math.round(MAX_VIDEO_BYTES / 1024 / 1024)}MB`;
 const CHUNK_BYTES = 50 * 1024 * 1024;
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const MIME_TO_EXT = { "video/mp4": ".mp4", "video/webm": ".webm" };
@@ -97,7 +102,7 @@ router.post("/init", requireAuth, (req, res) => {
   }
   if (!Number.isInteger(size) || size <= 0 || size > MAX_VIDEO_BYTES) {
     return res.status(400).json({
-      error: `動画は${Math.round(MAX_VIDEO_BYTES / 1024 / 1024)}MBまでです。`,
+      error: `動画は${MAX_VIDEO_LABEL}までです。`,
     });
   }
   cleanupStaleSessions();

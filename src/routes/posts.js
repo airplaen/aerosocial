@@ -288,6 +288,29 @@ router.get("/search", optionalAuth, async (req, res) => {
     if (!q) return res.json({ posts: [] });
 
     const limit = Math.min(Number(req.query.limit) || 30, 50);
+
+    // Hashtag search (ハッシュタグ機能, 2026-12-03): a query starting
+    // with "#" matches posts that contain that exact hashtag token in
+    // their text — not any post that merely contains the word. The
+    // client linkifies the same token shape in post text (see linkify()
+    // in public/app.js), so what is clickable is exactly what is
+    // searchable. LIKE narrows to candidates; the token-boundary check
+    // itself runs in JS because SQLite has no regex.
+    const tagMatch = q.match(/^#(.+)$/);
+    if (tagMatch) {
+      const tag = tagMatch[1].trim();
+      if (!tag) return res.json({ posts: [] });
+      const candidate = await pool.query(
+        `${FEED_QUERY} WHERE p.text LIKE $2 ORDER BY p.created_at DESC LIMIT 200`,
+        [req.user?.id || null, `%#${tag}%`]
+      );
+      const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const tagRe = new RegExp(`(^|[\\s　、。・（(「『【])#${escaped}(?![\\p{L}\\p{N}_])`, "u");
+      const rows = candidate.rows
+        .filter((r) => r.text && tagRe.test(r.text))
+        .slice(0, limit);
+      return res.json({ posts: await serializePosts(rows, req.user?.id) });
+    }
     const like = `%${q}%`;
     const params = [req.user?.id || null];
     params.push(like);

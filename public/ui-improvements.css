@@ -1176,3 +1176,35 @@ body::before { background: none; }
 .call-online.on { color: var(--text); }
 .call-online.on .call-online-dot { background: #2da44e; }
 .call-contact-actions { display: flex; gap: 6px; }
+
+/* ================================================================
+   ハッシュタグ (2026-12-03)
+   linkify() が作る #タグ リンク。色は .auto-link と同じアクセント色で、
+   折り返しでタグの途中で切れないようにだけ整える。
+   ================================================================ */
+.hashtag-link { white-space: nowrap; text-decoration: none; }
+.hashtag-link:hover { text-decoration: underline; }
+
+/* ================================================================
+   画像ビューワー (2026-12-03)
+   .lightbox の土台 (全面・暗背景・中央寄せ) は styles.css 側にある。
+   ここでは複数画像の前後ボタンとカウンタ、画面フィットの補強だけを足す。
+   ================================================================ */
+.lightbox img { object-fit: contain; }
+.lightbox-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--panel-2);
+  color: var(--text); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  z-index: 2;
+}
+.lightbox-nav .material-symbols-rounded { font-size: 26px; }
+.lightbox-prev { left: 14px; }
+.lightbox-next { right: 14px; }
+.lightbox-counter {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 4px;
+  font-size: 12.5px; padding: 3px 10px; z-index: 2;
+}
