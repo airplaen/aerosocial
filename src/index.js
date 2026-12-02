@@ -244,6 +244,29 @@ const hasFrontend = fs.existsSync(indexHtmlPath);
 const indexHtmlTemplate = hasFrontend ? fs.readFileSync(indexHtmlPath, "utf8") : null;
 
 if (hasFrontend) {
+  // Standalone pages (calls.html, changelog.html, ...) also carry
+  // <script> tags, so they need the same per-request CSP nonce as
+  // index.html: if express.static served them as-is, 'strict-dynamic'
+  // would silently block their scripts and the page would hang on its
+  // loading state forever. These routes are registered BEFORE
+  // express.static so they win for these paths. Pages are read once
+  // at startup like index.html; a page that doesn't exist on disk is
+  // simply skipped (about.html / guide.html are live-only files).
+  const standalonePages = {};
+  for (const page of ["calls.html", "changelog.html", "intro.html", "fsa-settings.html", "about.html", "guide.html", "terms.html", "privacy.html"]) {
+    const pagePath = path.join(frontendDir, page);
+    if (fs.existsSync(pagePath)) standalonePages[page] = fs.readFileSync(pagePath, "utf8");
+  }
+  function sendStandalonePage(page) {
+    return (_req, res) => {
+      const html = standalonePages[page].replace(/<script(\s|>)/g, (_match, sep) => `<script nonce="${res.locals.cspNonce}"${sep}`);
+      res.type("html").send(html);
+    };
+  }
+  for (const page of Object.keys(standalonePages)) {
+    app.get("/" + page, sendStandalonePage(page));
+  }
+
   // index.html is excluded here (index: false) and served separately by
   // sendIndexHtml below instead, so every request gets a fresh nonce in
   // its <script> tags. Every other static asset (app.js, styles.css,
