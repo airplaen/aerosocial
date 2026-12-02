@@ -1157,3 +1157,22 @@ body::before { background: none; }
   max-width: calc(100vw - 32px); text-align: center;
 }
 .call-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ================================================================
+   通話タブ (2026-12-03)
+   通話モーダル内の連絡先リスト。オンライン表示つき。
+   ================================================================ */
+.calls-note { color: var(--text-dim); font-size: 13px; margin: 4px 0 12px; }
+.call-contact-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px; border-radius: 4px; cursor: pointer;
+}
+.call-contact-row:hover { background: var(--panel-2); }
+.call-contact-info { flex: 1; min-width: 0; }
+.call-contact-name { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.call-contact-sub { color: var(--text-dim); font-size: 12.5px; }
+.call-online { display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+.call-online-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+.call-online.on { color: var(--text); }
+.call-online.on .call-online-dot { background: #2da44e; }
+.call-contact-actions { display: flex; gap: 6px; }
