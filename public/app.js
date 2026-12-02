@@ -2539,6 +2539,7 @@
             <button type="button" class="btn btn-ghost topbar-btn" id="news-hub-btn" title="ニュース"><span class="material-symbols-rounded" aria-hidden="true">newspaper</span>ニュース</button>
             <button type="button" class="btn btn-ghost topbar-btn messages-btn" id="messages-btn" title="メッセージ"><span class="material-symbols-rounded" aria-hidden="true">campaign</span>メッセージ</button>
             <button type="button" class="btn btn-ghost topbar-btn" id="calls-btn" title="通話"><span class="material-symbols-rounded" aria-hidden="true">call</span>通話</button>
+            <button type="button" class="btn btn-ghost topbar-btn" id="changelog-btn" title="更新履歴"><span class="material-symbols-rounded" aria-hidden="true">update</span>更新履歴</button>
             <button type="button" class="btn btn-ghost topbar-btn" id="memo-btn" title="メモ"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span>メモ</button>
             <button type="button" class="btn btn-ghost topbar-btn" id="notif-settings-btn" title="設定"><span class="material-symbols-rounded" aria-hidden="true">settings</span>設定</button>
             ${state.isAdmin ? `<button type="button" class="btn btn-ghost topbar-btn" id="admin-panel-btn" title="管理者パネル"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>管理者パネル</button>` : ""}
@@ -2624,6 +2625,7 @@
     document.getElementById("news-hub-btn").addEventListener("click", openNewsHubModal);
     document.getElementById("messages-btn").addEventListener("click", openMessagesModal);
     document.getElementById("calls-btn").addEventListener("click", () => { location.href = "/calls.html"; });
+    document.getElementById("changelog-btn").addEventListener("click", () => { location.href = "/changelog.html"; });
     document.getElementById("memo-btn").addEventListener("click", openMemoModal);
     document.getElementById("notif-settings-btn").addEventListener("click", openNotificationSettingsModal);
     if (state.isAdmin) {
@@ -2789,6 +2791,7 @@
           <button type="button" class="btn btn-ghost" id="menu-news-hub-btn"><span class="material-symbols-rounded" aria-hidden="true">newspaper</span>ニュース</button>
           <button type="button" class="btn btn-ghost messages-btn" id="menu-messages-btn"><span class="material-symbols-rounded" aria-hidden="true">campaign</span>メッセージ</button>
           <button type="button" class="btn btn-ghost" id="menu-calls-btn"><span class="material-symbols-rounded" aria-hidden="true">call</span>通話</button>
+          <button type="button" class="btn btn-ghost" id="menu-changelog-btn"><span class="material-symbols-rounded" aria-hidden="true">update</span>更新履歴</button>
           <button type="button" class="btn btn-ghost" id="menu-memo-btn"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span>メモ</button>
           <button type="button" class="btn btn-ghost" id="menu-settings-btn"><span class="material-symbols-rounded" aria-hidden="true">settings</span>設定</button>
           ${state.isAdmin ? `<button type="button" class="btn btn-ghost" id="menu-admin-btn"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>管理者パネル</button>` : ""}
@@ -2817,6 +2820,7 @@
     document.getElementById("menu-news-hub-btn").addEventListener("click", () => { close(); openNewsHubModal(); });
     document.getElementById("menu-messages-btn").addEventListener("click", () => { close(); openMessagesModal(); });
     document.getElementById("menu-calls-btn").addEventListener("click", () => { close(); location.href = "/calls.html"; });
+    document.getElementById("menu-changelog-btn").addEventListener("click", () => { close(); location.href = "/changelog.html"; });
     document.getElementById("menu-memo-btn").addEventListener("click", () => { close(); openMemoModal(); });
     document.getElementById("menu-settings-btn").addEventListener("click", () => { close(); openNotificationSettingsModal(); });
     if (state.isAdmin) {
