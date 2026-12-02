@@ -204,4 +204,10 @@ function broadcast(type, payload) {
   });
 }
 
-module.exports = { initWebSocket, broadcast, sendToUser };
+// True while the user has at least one live WebSocket connection
+// (any tab, either the app's socket or the calls module's socket).
+function isUserOnline(userId) {
+  return socketsByUser.has(userId);
+}
+
+module.exports = { initWebSocket, broadcast, sendToUser, isUserOnline };

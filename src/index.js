@@ -13,6 +13,7 @@ const authRoutes = require("./routes/auth");
 const postRoutes = require("./routes/posts");
 const videoUploadRoutes = require("./routes/videoUploads");
 const changelogRoutes = require("./routes/changelog");
+const callsRoutes = require("./routes/calls");
 const userRoutes = require("./routes/users");
 const simbriefRoutes = require("./routes/simbrief");
 const weatherRoutes = require("./routes/weather");
@@ -168,6 +169,7 @@ app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/video-uploads", videoUploadRoutes);
 app.use("/api/changelog", changelogRoutes);
+app.use("/api/calls", callsRoutes);
 app.use("/api/users", userRoutes);
 
 // SimBrief calls out to an external API on every request, so keep it
