@@ -2623,7 +2623,7 @@
     document.getElementById("leaderboard-btn").addEventListener("click", openLeaderboardModal);
     document.getElementById("news-hub-btn").addEventListener("click", openNewsHubModal);
     document.getElementById("messages-btn").addEventListener("click", openMessagesModal);
-    document.getElementById("calls-btn").addEventListener("click", openCallsModal);
+    document.getElementById("calls-btn").addEventListener("click", () => { location.href = "/calls.html"; });
     document.getElementById("memo-btn").addEventListener("click", openMemoModal);
     document.getElementById("notif-settings-btn").addEventListener("click", openNotificationSettingsModal);
     if (state.isAdmin) {
@@ -2816,7 +2816,7 @@
     document.getElementById("menu-leaderboard-btn").addEventListener("click", () => { close(); openLeaderboardModal(); });
     document.getElementById("menu-news-hub-btn").addEventListener("click", () => { close(); openNewsHubModal(); });
     document.getElementById("menu-messages-btn").addEventListener("click", () => { close(); openMessagesModal(); });
-    document.getElementById("menu-calls-btn").addEventListener("click", () => { close(); openCallsModal(); });
+    document.getElementById("menu-calls-btn").addEventListener("click", () => { close(); location.href = "/calls.html"; });
     document.getElementById("menu-memo-btn").addEventListener("click", () => { close(); openMemoModal(); });
     document.getElementById("menu-settings-btn").addEventListener("click", () => { close(); openNotificationSettingsModal(); });
     if (state.isAdmin) {
@@ -4258,74 +4258,6 @@
     // 新着が追記された時は下端に固定し続け、過去ログを読み返している
     // 最中（下端から離れている）なら邪魔しないようスクロール位置を保つ。
     if (wasNearBottom) body.scrollTop = body.scrollHeight;
-  }
-
-  // ---------------------------------------------------------------- 通話タブ (フォロー関係のユーザーへの発信リスト)
-  // 発信そのものは calls.js (window.AeroCalls) が担当し、ここは
-  // 「誰にかけられるか」の一覧だけを持つ。オンライン状態はサーバーが
-  // WebSocket接続の有無で判定する (GET /api/calls/contacts)。
-  function openCallsModal() {
-    const overlay = document.createElement("div");
-    overlay.className = "modal-backdrop";
-    overlay.innerHTML = `
-      <div class="modal calls-modal">
-        <button class="modal-close" id="calls-close">✕</button>
-        <h2><span class="material-symbols-rounded ui-ic" aria-hidden="true">call</span> 通話</h2>
-        <p class="calls-note">フォロー中・フォロワーのユーザーに音声／ビデオ通話ができます。</p>
-        <div id="calls-list"><div class="spinner-row">読み込み中...</div></div>
-      </div>
-    `;
-    document.body.appendChild(overlay);
-
-    function close() {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey);
-    }
-    function onKey(e) {
-      if (e.key === "Escape") close();
-    }
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
-    overlay.querySelector("#calls-close").addEventListener("click", close);
-    document.addEventListener("keydown", onKey);
-
-    const listEl = overlay.querySelector("#calls-list");
-    (async () => {
-      try {
-        const { contacts } = await api("/api/calls/contacts");
-        if (!contacts.length) {
-          listEl.innerHTML = `<p class="admin-empty">通話できるユーザーがまだいません。ユーザーをフォローするとここに表示されます。</p>`;
-          return;
-        }
-        const byCallsign = new Map(contacts.map((u) => [u.callsign, u]));
-        listEl.innerHTML = contacts.map((u) => `
-          <div class="call-contact-row" data-callsign="${escapeHtml(u.callsign)}">
-            ${avatarHtml(u, 40)}
-            <div class="call-contact-info">
-              <div class="call-contact-name">${escapeHtml(u.name)}</div>
-              <div class="call-contact-sub">@${escapeHtml(u.callsign)}</div>
-            </div>
-            <span class="call-online ${u.online ? "on" : ""}"><span class="call-online-dot"></span>${u.online ? "オンライン" : "オフライン"}</span>
-            <div class="call-contact-actions">
-              <button type="button" class="icon-btn" data-call="audio" title="音声通話"><span class="material-symbols-rounded" aria-hidden="true">call</span></button>
-              <button type="button" class="icon-btn" data-call="video" title="ビデオ通話"><span class="material-symbols-rounded" aria-hidden="true">videocam</span></button>
-            </div>
-          </div>
-        `).join("");
-        listEl.querySelectorAll(".call-contact-row").forEach((row) => {
-          const user = byCallsign.get(row.dataset.callsign);
-          row.querySelectorAll("[data-call]").forEach((btn) => {
-            btn.addEventListener("click", (e) => {
-              e.stopPropagation();
-              if (window.AeroCalls) window.AeroCalls.start(user, btn.dataset.call);
-              else toast("通話機能を読み込めませんでした。再読み込みしてください。");
-            });
-          });
-          row.addEventListener("click", () => { close(); openUserProfile(user.callsign); });
-        });
-      } catch (err) {
-        listEl.innerHTML = `<p class="admin-empty">${escapeHtml(err.message)}</p>`;
-      }
-    })();
   }
 
   function openMessagesModal() {
