@@ -1208,3 +1208,145 @@ body::before { background: none; }
   border: 1px solid var(--border); border-radius: 4px;
   font-size: 12.5px; padding: 3px 10px; z-index: 2;
 }
+
+/* ================================================================
+   自作動画プレイヤー (2026-12-12 ユーザー要望)
+   ブラウザ標準プレイヤーの代わりに video-player.js が付ける
+   カスタムコントロール。フラットな単色、角は枠6px/小物4px。
+   バーは単色の半透明でグラデーションは使わない。
+   ================================================================ */
+.vp-wrap {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  outline: none;
+}
+.vp-wrap .post-video {
+  margin-top: 0;
+  border-radius: 0;
+  width: 100%;
+}
+.vp-wrap:fullscreen { border-radius: 0; }
+.vp-wrap:fullscreen .post-video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+.vp-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.vp-center .material-symbols-rounded { font-size: 38px; }
+.vp-center[hidden] { display: none; }
+.vp-spinner {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 44px; height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  pointer-events: none;
+  animation: vp-spin 0.8s linear infinite !important;
+}
+@keyframes vp-spin { to { transform: rotate(360deg); } }
+.vp-seek-flash {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+}
+.vp-seek-flash .material-symbols-rounded { font-size: 40px; }
+.vp-seek-flash-left { left: 12%; }
+.vp-seek-flash-right { right: 12%; }
+.vp-seek-flash[hidden] { display: none; }
+.vp-bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 2px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+.vp-wrap.vp-hide-controls .vp-bar { opacity: 0; pointer-events: none; }
+.vp-wrap.vp-hide-controls { cursor: none; }
+.vp-btn {
+  width: 36px; height: 36px;
+  flex: none;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12.5px; font-weight: 700;
+}
+.vp-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.vp-btn .material-symbols-rounded { font-size: 22px; }
+.vp-speed { width: auto; min-width: 36px; padding: 0 4px; }
+.vp-time {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.vp-seek {
+  flex: 1;
+  min-width: 40px;
+  padding: 10px 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.vp-seek-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.vp-buffered {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+}
+.vp-played {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 0;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.vp-thumb {
+  position: absolute; top: 50%; left: 0;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.vp-volume {
+  flex: none;
+  width: 64px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .vp-volume { display: none; }
+  .vp-time { font-size: 11px; }
+}
